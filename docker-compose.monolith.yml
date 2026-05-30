@@ -68,6 +68,7 @@ services:
       PAYMENT_MODE: ${PAYMENT_MODE:-normal}
       PAYMENT_DELAY_MS: ${PAYMENT_DELAY_MS:-0}
       PAYMENT_FAILURE_MODE: ${PAYMENT_FAILURE_MODE:-none}
+      TRANSACTION_MODE: ${TRANSACTION_MODE:-none}
     depends_on:
       postgres:
         condition: service_healthy

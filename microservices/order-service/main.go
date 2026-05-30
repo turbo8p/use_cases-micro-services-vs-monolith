@@ -9,6 +9,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -61,6 +62,9 @@ var (
 	grpcUser    *grpcUserClient
 	grpcProduct *grpcProductClient
 	grpcPayment *grpcPaymentClient
+
+	// orchestrator drives the checkout saga (Experiment 7)
+	orch *CheckoutOrchestrator
 )
 
 func main() {
@@ -91,6 +95,36 @@ func main() {
 	kafkaProducer = mustKafka()
 	if kafkaProducer != nil {
 		defer kafkaProducer.Close()
+	}
+
+	// Build the checkout orchestrator with a transport-agnostic payFn closure
+	// so it works with both COMM_MODE=http and COMM_MODE=grpc.
+	if commMode == "grpc" {
+		orch = NewCheckoutOrchestrator(db, func(ctx context.Context, orderID string, amount float64) (string, error) {
+			res, err := grpcPayment.ProcessPayment(ctx, orderID, amount)
+			if err != nil {
+				return "", err
+			}
+			return res.PaymentID, nil
+		})
+	} else {
+		orch = NewCheckoutOrchestrator(db, func(ctx context.Context, orderID string, amount float64) (string, error) {
+			payReqBody, _ := json.Marshal(map[string]interface{}{"order_id": orderID, "amount": amount})
+			payResp, err := http.Post(paymentServiceURL+"/payments/process", "application/json", bytes.NewReader(payReqBody))
+			if err != nil {
+				return "", fmt.Errorf("payment service unreachable: %w", err)
+			}
+			defer payResp.Body.Close()
+			if payResp.StatusCode >= 400 {
+				return "", fmt.Errorf("payment service returned %d", payResp.StatusCode)
+			}
+			var payResult struct {
+				PaymentID string `json:"payment_id"`
+			}
+			bodyBytes, _ := io.ReadAll(payResp.Body)
+			json.Unmarshal(bodyBytes, &payResult)
+			return payResult.PaymentID, nil
+		})
 	}
 
 	mux := http.NewServeMux()
@@ -168,43 +202,22 @@ func handleCheckout(w http.ResponseWriter, r *http.Request) {
 
 	total := product.Price * float64(req.Quantity)
 
-	// Step 3: create order (local DB write)
-	orderID := uuid.NewString()
-	_, err = db.ExecContext(ctx,
-		`INSERT INTO orders (id, user_id, product_id, quantity, total, status) VALUES ($1,$2,$3,$4,$5,'pending')`,
-		orderID, req.UserID, req.ProductID, req.Quantity, total,
-	)
+	// Steps 3–5: orchestration-based saga (create order → payment → mark paid).
+	// The orchestrator persists saga state to saga_log and runs compensations on failure.
+	result, err := orch.RunCheckout(ctx, OrchestratorRequest{
+		UserID: req.UserID, ProductID: req.ProductID, Quantity: req.Quantity, Total: total,
+	})
 	if err != nil {
-		http.Error(w, "create order failed: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, "checkout saga failed: "+err.Error(), http.StatusPaymentRequired)
 		return
 	}
 
-	// Step 4: process payment (HTTP POST + JSON decode — the isolatable hotspot)
-	payReqBody, _ := json.Marshal(map[string]interface{}{"order_id": orderID, "amount": total})
-	payResp, err := http.Post(paymentServiceURL+"/payments/process", "application/json", bytes.NewReader(payReqBody))
-	if err != nil || payResp.StatusCode >= 400 {
-		db.ExecContext(ctx, `UPDATE orders SET status='failed' WHERE id=$1`, orderID)
-		code := http.StatusPaymentRequired
-		if err != nil {
-			code = http.StatusServiceUnavailable
-		}
-		http.Error(w, "payment failed", code)
-		return
-	}
-	var payResult struct {
-		PaymentID string `json:"payment_id"`
-	}
-	bodyBytes, _ := io.ReadAll(payResp.Body)
-	payResp.Body.Close()
-	json.Unmarshal(bodyBytes, &payResult)
-
-	db.ExecContext(ctx, `UPDATE orders SET status='paid' WHERE id=$1`, orderID)
-	publishEvent(orderID, req.UserID, total)
+	publishEvent(result.OrderID, req.UserID, total)
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(CheckoutResponse{
-		OrderID: orderID, PaymentID: payResult.PaymentID,
+		OrderID: result.OrderID, PaymentID: result.PaymentID,
 		Total: total, Status: "paid", CommMode: "http",
 	})
 }
@@ -228,32 +241,21 @@ func handleCheckoutGRPC(w http.ResponseWriter, r *http.Request, req CheckoutRequ
 
 	total := product.Price * float64(req.Quantity)
 
-	// Step 3: create order (local DB)
-	orderID := uuid.NewString()
-	_, err = db.ExecContext(ctx,
-		`INSERT INTO orders (id, user_id, product_id, quantity, total, status) VALUES ($1,$2,$3,$4,$5,'pending')`,
-		orderID, req.UserID, req.ProductID, req.Quantity, total,
-	)
+	// Steps 3–5: orchestration-based saga (create order → payment → mark paid).
+	result, err := orch.RunCheckout(ctx, OrchestratorRequest{
+		UserID: req.UserID, ProductID: req.ProductID, Quantity: req.Quantity, Total: total,
+	})
 	if err != nil {
-		http.Error(w, "create order failed: "+err.Error(), http.StatusInternalServerError)
+		http.Error(w, "checkout saga failed: "+err.Error(), http.StatusPaymentRequired)
 		return
 	}
 
-	// Step 4: process payment (gRPC call)
-	payResult, err := grpcPayment.ProcessPayment(ctx, orderID, total)
-	if err != nil {
-		db.ExecContext(ctx, `UPDATE orders SET status='failed' WHERE id=$1`, orderID)
-		http.Error(w, "payment failed: "+err.Error(), http.StatusPaymentRequired)
-		return
-	}
-
-	db.ExecContext(ctx, `UPDATE orders SET status='paid' WHERE id=$1`, orderID)
-	publishEvent(orderID, req.UserID, total)
+	publishEvent(result.OrderID, req.UserID, total)
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(CheckoutResponse{
-		OrderID: orderID, PaymentID: payResult.PaymentID,
+		OrderID: result.OrderID, PaymentID: result.PaymentID,
 		Total: total, Status: "paid", CommMode: "grpc",
 	})
 }

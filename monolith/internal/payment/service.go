@@ -77,7 +77,12 @@ func (s *Service) ProcessPayment(ctx context.Context, orderID string, amount flo
 		Status:  "success",
 	}
 
-	_, err := s.db.ExecContext(ctx,
+	// Use execer so the payment INSERT joins the active transaction when
+	// TRANSACTION_MODE=sql_tx. This is the key insight: because payment.Service
+	// and order.Repository share the same *sql.DB, the *sql.Tx from context
+	// spans both — one BEGIN covers the order INSERT, payment INSERT, and
+	// order status UPDATE. If any step fails, all three are rolled back.
+	_, err := s.execer(ctx).ExecContext(ctx,
 		`INSERT INTO payments (id, order_id, amount, status) VALUES ($1, $2, $3, $4)`,
 		pay.ID, pay.OrderID, pay.Amount, pay.Status,
 	)
@@ -86,6 +91,17 @@ func (s *Service) ProcessPayment(ctx context.Context, orderID string, amount flo
 		return nil, err
 	}
 	return pay, nil
+}
+
+// execer returns the active *sql.Tx from ctx if one was injected by RunInTx,
+// otherwise falls back to the shared DB pool.
+func (s *Service) execer(ctx context.Context) interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+} {
+	if tx := domain.TxFromContext(ctx); tx != nil {
+		return tx
+	}
+	return s.db
 }
 
 // cpuBurn spins the CPU for duration d.

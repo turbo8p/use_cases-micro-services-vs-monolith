@@ -6,6 +6,7 @@
         test-db-contention-monolith test-db-contention-microservices \
         test-failure-monolith test-failure-microservices \
         test-scaling-monolith test-scaling-microservices \
+        test-tx-monolith-none test-tx-monolith-sqltx test-tx-microservices \
         scorecard logs-monolith logs-microservices
 
 MONO_COMPOSE   = docker compose -f docker-compose.monolith.yml
@@ -179,6 +180,27 @@ test-scaling-microservices:
 	$(MS_COMPOSE) up -d --scale payment-service=$(REPLICAS)
 	@sleep 5
 	BASE_URL=http://localhost:8000 $(K6) k6/scenarios/06_scaling.js
+
+# ─── Experiment 7: Transaction Atomicity ─────────────────────────────────────
+# Run with PAYMENT_FAILURE_MODE=error to observe data consistency behaviour.
+
+test-tx-monolith-none:
+	@echo "=== Experiment 7: Monolith TRANSACTION_MODE=none (expect orphaned rows) ==="
+	TRANSACTION_MODE=none PAYMENT_FAILURE_MODE=error $(MONO_COMPOSE) up -d --build
+	sleep 5
+	$(K6) k6/scenarios/07_transaction_atomicity.js -e TARGET_URL=http://localhost:8080
+
+test-tx-monolith-sqltx:
+	@echo "=== Experiment 7: Monolith TRANSACTION_MODE=sql_tx (expect zero orphaned rows) ==="
+	TRANSACTION_MODE=sql_tx PAYMENT_FAILURE_MODE=error $(MONO_COMPOSE) up -d --build
+	sleep 5
+	$(K6) k6/scenarios/07_transaction_atomicity.js -e TARGET_URL=http://localhost:8080
+
+test-tx-microservices:
+	@echo "=== Experiment 7: Microservices Saga (expect cancelled orders, compensated saga_log) ==="
+	PAYMENT_FAILURE_MODE=error $(MS_COMPOSE) up -d --build
+	sleep 10
+	$(K6) k6/scenarios/07_transaction_atomicity.js -e TARGET_URL=http://localhost:8000
 
 # ─── Scorecard ───────────────────────────────────────────────────────────────
 

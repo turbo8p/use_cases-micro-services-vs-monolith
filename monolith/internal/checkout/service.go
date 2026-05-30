@@ -1,16 +1,31 @@
 // Package checkout orchestrates the checkout flow using in-process function calls.
 //
 // ALL cross-domain calls here are Go method calls — zero HTTP, zero network.
-// This is the critical difference from the microservices version, where each
-// arrow below would become an HTTP or gRPC round-trip:
 //
 //	CheckoutService.Checkout()
-//	  → users.Exists()           ← function call (~nanoseconds)
-//	  → products.GetProduct()    ← function call (~nanoseconds)
-//	  → orders.Create()          ← DB write (shared pool)
-//	  → payments.ProcessPayment() ← function call (may be slow/cpu-heavy by design)
-//	  → orders.UpdateStatus()    ← DB write
-//	  → events.PublishOrderCreated() ← Kafka write
+//	  → users.Exists()             ← function call (~nanoseconds)
+//	  → products.GetProduct()      ← function call (~nanoseconds)
+//	  → [BEGIN tx if TRANSACTION_MODE=sql_tx]
+//	  → orders.Create()            ← DB write (joins tx if active)
+//	  → payments.ProcessPayment()  ← DB write (joins SAME tx — key insight)
+//	  → orders.UpdateStatus()      ← DB write (joins SAME tx)
+//	  → [COMMIT or ROLLBACK]
+//	  → events.PublishOrderCreated() ← Kafka, after commit
+//
+// TRANSACTION_MODE=none (default):
+//   Three independent ExecContext calls. If payment.ProcessPayment() succeeds
+//   but orders.UpdateStatus() fails, the order stays "pending" with a payment
+//   record — data inconsistency. This is the BEFORE state for Experiment 7.
+//
+// TRANSACTION_MODE=sql_tx:
+//   All three writes share one BEGIN/COMMIT via domain.Transactor.RunInTx().
+//   If any step fails, the entire set is rolled back — zero orphaned rows.
+//   This is the AFTER state for Experiment 7.
+//
+// Microservices comparison:
+//   The equivalent guarantee in the microservices architecture requires the
+//   Orchestration-based Saga in order-service/orchestrator.go (~150 lines +
+//   saga_log table) and still can't provide ACID atomicity.
 package checkout
 
 import (
@@ -35,13 +50,13 @@ type Response struct {
 }
 
 // Service performs checkout via direct in-process calls to domain services.
-// It has no knowledge of HTTP or network — that belongs to the handler layer.
 type Service struct {
-	users    domain.UserService
-	products domain.ProductService
-	payments domain.PaymentService
-	orders   domain.OrderRepository
-	events   domain.EventPublisher
+	users      domain.UserService
+	products   domain.ProductService
+	payments   domain.PaymentService
+	orders     domain.OrderRepository
+	events     domain.EventPublisher
+	transactor domain.Transactor // nil when TRANSACTION_MODE=none
 }
 
 func NewService(
@@ -50,30 +65,27 @@ func NewService(
 	payments domain.PaymentService,
 	orders domain.OrderRepository,
 	events domain.EventPublisher,
+	transactor domain.Transactor, // pass nil to use TRANSACTION_MODE=none behaviour
 ) *Service {
 	return &Service{
-		users:    users,
-		products: products,
-		payments: payments,
-		orders:   orders,
-		events:   events,
+		users:      users,
+		products:   products,
+		payments:   payments,
+		orders:     orders,
+		events:     events,
+		transactor: transactor,
 	}
 }
 
 // Checkout is the monolith checkout flow. Every step is an in-process call.
-// The entire operation runs inside a single goroutine on a single machine.
-//
-// Consequences (demonstrated by experiments):
-//   - No serialization overhead between steps
-//   - Payment CPU spike degrades the same scheduler pool as /products
-//   - Payment slow-query holds DB connection from the SHARED pool
-//   - Payment panic kills the whole process (blast radius = full service)
 func (s *Service) Checkout(ctx context.Context, req Request) (*Response, error) {
 	if req.Quantity <= 0 {
 		req.Quantity = 1
 	}
 
-	// Step 1: Validate user — in-process call to user.Service
+	// Steps 1–2: reads — intentionally OUTSIDE the transaction to minimise
+	// lock hold time. user.Service and product.Service are read-only here.
+
 	exists, err := s.users.Exists(ctx, req.UserID)
 	if err != nil {
 		return nil, fmt.Errorf("user lookup: %w", err)
@@ -82,7 +94,6 @@ func (s *Service) Checkout(ctx context.Context, req Request) (*Response, error) 
 		return nil, fmt.Errorf("user %s not found", req.UserID)
 	}
 
-	// Step 2: Get product — in-process call to product.Service
 	product, err := s.products.GetProduct(ctx, req.ProductID)
 	if err != nil {
 		return nil, fmt.Errorf("product lookup: %w", err)
@@ -90,7 +101,6 @@ func (s *Service) Checkout(ctx context.Context, req Request) (*Response, error) 
 
 	total := product.Price * float64(req.Quantity)
 
-	// Step 3: Create order — in-process call to order.Repository
 	order := &domain.Order{
 		ID:        uuid.NewString(),
 		UserID:    req.UserID,
@@ -99,23 +109,52 @@ func (s *Service) Checkout(ctx context.Context, req Request) (*Response, error) 
 		Total:     total,
 		Status:    "pending",
 	}
-	if err := s.orders.Create(ctx, order); err != nil {
-		return nil, fmt.Errorf("create order: %w", err)
+
+	// Steps 3–5: DB writes. Behaviour depends on TRANSACTION_MODE.
+	var payment *domain.Payment
+
+	doWrites := func(ctx context.Context) error {
+		// Step 3: create order — execer() in Repository will join active tx if present
+		if err := s.orders.Create(ctx, order); err != nil {
+			return fmt.Errorf("create order: %w", err)
+		}
+
+		// Step 4: process payment — execer() in Service joins the SAME tx
+		// In microservices this becomes an HTTP/gRPC call — no shared tx possible
+		var err error
+		payment, err = s.payments.ProcessPayment(ctx, order.ID, total)
+		if err != nil {
+			return fmt.Errorf("payment: %w", err)
+		}
+
+		// Step 5: mark order paid — also joins the same tx
+		return s.orders.UpdateStatus(ctx, order.ID, "paid")
 	}
 
-	// Step 4: Process payment — in-process call to payment.Service
-	// This step is the experiment hotspot. In microservices this becomes
-	// an HTTP/gRPC call — adding serialization + network + retry overhead.
-	payment, err := s.payments.ProcessPayment(ctx, order.ID, total)
+	if s.transactor != nil {
+		// TRANSACTION_MODE=sql_tx: all three writes in one BEGIN/COMMIT.
+		// If payment fails → automatic ROLLBACK of the order INSERT.
+		// Zero orphaned rows guaranteed by the DB engine.
+		err = s.transactor.RunInTx(ctx, doWrites)
+	} else {
+		// TRANSACTION_MODE=none: three independent statements.
+		// If ProcessPayment succeeds but UpdateStatus fails, the order stays
+		// "pending" with a payment record — observable inconsistency.
+		err = doWrites(ctx)
+		if err != nil {
+			// Best-effort compensation (not equivalent to a rollback — the
+			// order INSERT is already committed and visible to other readers).
+			_ = s.orders.UpdateStatus(ctx, order.ID, "failed")
+		}
+	}
 	if err != nil {
-		_ = s.orders.UpdateStatus(ctx, order.ID, "failed")
-		return nil, fmt.Errorf("payment: %w", err)
+		return nil, err
 	}
 
-	// Step 5: Mark order paid
-	_ = s.orders.UpdateStatus(ctx, order.ID, "paid")
-
-	// Step 6: Publish event — fire-and-forget, never fail the checkout
+	// Step 6: Publish event AFTER the transaction commits.
+	// If the process crashes between commit and publish, the event is lost
+	// (at-least-once delivery). Exactly-once would require a transactional
+	// outbox pattern — out of scope for this experiment.
 	_ = s.events.PublishOrderCreated(domain.OrderCreatedEvent{
 		OrderID: order.ID,
 		UserID:  req.UserID,

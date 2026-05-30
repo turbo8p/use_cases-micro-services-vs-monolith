@@ -165,3 +165,73 @@ Ask yourself these questions before choosing an architecture:
 5. **Development speed:** Are you building something new where requirements change fast? (Monolith benefit — easier to refactor across modules)
 
 **Rule of thumb:** Start as a modular monolith. Extract services only when a specific module has clear scaling, fault isolation, or team autonomy needs — and only when you have the operational infrastructure to support it.
+
+---
+
+## Experiment 7 — Transaction Atomicity
+
+**Question:** When a payment fails mid-checkout, how does each architecture protect data consistency?
+
+### Setup
+
+```bash
+# Monolith without transactions (baseline — data inconsistency visible)
+TRANSACTION_MODE=none PAYMENT_FAILURE_MODE=error make test-tx-monolith-none
+
+# Monolith with SQL transaction (ACID rollback)
+TRANSACTION_MODE=sql_tx PAYMENT_FAILURE_MODE=error make test-tx-monolith-sqltx
+
+# Microservices orchestrated saga (compensation, not rollback)
+PAYMENT_FAILURE_MODE=error make test-tx-microservices
+```
+
+After each run, inspect the DB:
+
+```sql
+-- Order status distribution
+SELECT status, COUNT(*) FROM orders GROUP BY status ORDER BY status;
+
+-- Microservices: saga state breakdown
+SELECT status, COUNT(*) FROM saga_log GROUP BY status ORDER BY status;
+
+-- Ghost payment check
+SELECT saga_id, status, payment_id, error_msg FROM saga_log
+WHERE status IN ('compensated','failed') AND payment_id IS NOT NULL LIMIT 10;
+```
+
+### Transaction Complexity Scorecard
+
+| Dimension | Monolith (`sql_tx`) | Microservices (Orchestrated Saga) |
+|-----------|---------------------|-----------------------------------|
+| Lines of code | ~15 | ~150 |
+| Atomicity guarantee | ACID (full rollback) | None — eventual consistency only |
+| Failure handling | Automatic `Rollback()` | Explicit state machine + compensations |
+| Saga state persistence needed? | No | Yes (`saga_log` table) |
+| Compensation can itself fail? | N/A | Yes — double failure = partial state |
+| Partial state visible to readers? | Never (invisible to all readers) | Yes — during saga transitions |
+| Ghost payment possible? | No | Yes (payment committed before mark-paid fails) |
+| Crash recovery | Automatic (DB rolls back on disconnect) | Manual (query `saga_log`, replay or alert) |
+| Developer model | `BEGIN/COMMIT` block | Design state machine + each compensation |
+| Extra infrastructure | None | `saga_log` table, status enum, orchestrator |
+
+### Expected Results
+
+**Monolith `TRANSACTION_MODE=none`:**
+- `orders` table: mix of `pending` and `failed` rows — the `pending` ones are orphaned (order created, payment never succeeded, no clean rollback)
+- Root cause: three independent `ExecContext` calls; if the second fails, the first is already committed
+
+**Monolith `TRANSACTION_MODE=sql_tx`:**
+- `orders` table: zero `pending` rows — every failed payment triggers an automatic `ROLLBACK` that undoes the order `INSERT`
+- The DB engine provides the guarantee; no application-level compensation code needed
+
+**Microservices (Orchestrated Saga):**
+- `orders` table: `cancelled` rows (compensation ran successfully) — not `pending` or `failed`
+- `saga_log` table: `compensated` status — the orchestrator recorded every state transition
+- Ghost payment column: `null` (payment-service returned error before its INSERT in this experiment)
+- Key limitation: if payment-service committed its row *before* returning an error, the ghost payment column would be non-null and no compensation is possible — this is the fundamental ACID gap
+
+### Key Insight
+
+The monolith can share a single `*sql.DB` pool across all domain services because they run in the same process. A `*sql.Tx` spans `order.Repository.Create` AND `payment.Service.ProcessPayment` within one `BEGIN...COMMIT`. This is physically impossible in microservices — each service has its own connection pool to its own database.
+
+The Saga pattern closes the *observable* consistency gap (no stuck `pending` rows) but does not close the *atomicity* gap. Compensations are new forward writes, not invisible rollbacks. During the window between steps, other readers can observe intermediate state.

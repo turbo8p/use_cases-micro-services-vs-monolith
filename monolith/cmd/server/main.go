@@ -14,6 +14,7 @@ import (
 
 	"github.com/demo/monolith/internal/checkout"
 	"github.com/demo/monolith/internal/db"
+	"github.com/demo/monolith/internal/domain"
 	"github.com/demo/monolith/internal/kafka"
 	"github.com/demo/monolith/internal/middleware"
 	"github.com/demo/monolith/internal/notification"
@@ -59,7 +60,18 @@ func main() {
 	paymentSvc := payment.NewService(database)   // reads PAYMENT_MODE / PAYMENT_DELAY_MS / PAYMENT_FAILURE_MODE
 	orderRepo  := order.NewRepository(database)
 
-	checkoutSvc := checkout.NewService(userSvc, productSvc, paymentSvc, orderRepo, eventPub)
+	// TRANSACTION_MODE=sql_tx wraps the three DB writes in a single BEGIN/COMMIT.
+	// TRANSACTION_MODE=none (default) runs them as independent statements — data
+	// inconsistency is possible and is the "before" state for Experiment 7.
+	var transactor domain.Transactor
+	if getenv("TRANSACTION_MODE", "none") == "sql_tx" {
+		transactor = db.NewTransactor(database)
+		slog.Info("transaction mode: sql_tx (atomic checkout)")
+	} else {
+		slog.Info("transaction mode: none (no atomic checkout)")
+	}
+
+	checkoutSvc := checkout.NewService(userSvc, productSvc, paymentSvc, orderRepo, eventPub, transactor)
 
 	// ── HTTP router ────────────────────────────────────────────────────────────
 	mux := http.NewServeMux()
