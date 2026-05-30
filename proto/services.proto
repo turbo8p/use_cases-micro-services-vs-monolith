@@ -1,0 +1,48 @@
+// Proto definitions for the microservices gRPC interfaces.
+//
+// NOTE: This demo uses hand-written gRPC service descriptors (grpc.ServiceDesc)
+// with a JSON codec — no protoc required. The generated Go code is in
+// each service's grpc_server.go / grpc_clients.go files.
+//
+// To migrate to real protobuf:
+//   1. Install protoc + protoc-gen-go + protoc-gen-go-grpc
+//   2. Run: buf generate
+//   3. Replace the JSON codec with protobuf codec
+//   4. Use generated *pb.go types instead of hand-written structs
+
+syntax = "proto3";
+package demo;
+option go_package = "github.com/demo/proto";
+
+// ── UserService ───────────────────────────────────────────────────────────────
+
+service UserService {
+  rpc GetUser(GetUserRequest)   returns (UserResponse);
+  rpc Exists(ExistsRequest)     returns (ExistsResponse);
+}
+
+message GetUserRequest { string id = 1; }
+message UserResponse   { string id = 1; string name = 2; string email = 3; }
+message ExistsRequest  { string id = 1; }
+message ExistsResponse { bool exists = 1; }
+
+// ── ProductService ────────────────────────────────────────────────────────────
+
+service ProductService {
+  rpc GetProduct(GetProductRequest)       returns (ProductResponse);
+  rpc ListProducts(ListProductsRequest)   returns (ListProductsResponse);
+}
+
+message GetProductRequest   { string id = 1; }
+message ListProductsRequest {}
+message ProductResponse     { string id = 1; string name = 2; double price = 3; int32 stock = 4; }
+message ListProductsResponse { repeated ProductResponse products = 1; }
+
+// ── PaymentService ────────────────────────────────────────────────────────────
+
+service PaymentService {
+  rpc ProcessPayment(ProcessPaymentRequest) returns (ProcessPaymentResponse);
+}
+
+message ProcessPaymentRequest  { string order_id = 1; double amount = 2; }
+message ProcessPaymentResponse { string payment_id = 1; string order_id = 2; double amount = 3; string status = 4; }
