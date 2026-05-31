@@ -17,22 +17,12 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    deploy:
-      resources:
-        limits:
-          cpus: "1.0"
-          memory: 512M
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.6.0
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
-    deploy:
-      resources:
-        limits:
-          cpus: "0.5"
-          memory: 256M
 
   kafka:
     image: confluentinc/cp-kafka:7.6.0
@@ -48,11 +38,6 @@ services:
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
-    deploy:
-      resources:
-        limits:
-          cpus: "1.0"
-          memory: 512M
 
   kafka-init:
     image: confluentinc/cp-kafka:7.6.0
@@ -81,11 +66,6 @@ services:
       interval: 10s
       timeout: 10s
       retries: 10
-    deploy:
-      resources:
-        limits:
-          cpus: "0.5"
-          memory: 256M
 
   user-service:
     build:
@@ -104,14 +84,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    deploy:
-      resources:
-        limits:
-          cpus: "0.25"
-          memory: 128M
-        reservations:
-          cpus: "0.05"
-          memory: 32M
 
   product-service:
     build:
@@ -130,14 +102,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    deploy:
-      resources:
-        limits:
-          cpus: "0.25"
-          memory: 128M
-        reservations:
-          cpus: "0.05"
-          memory: 32M
 
   order-service:
     build:
@@ -165,14 +129,6 @@ services:
         condition: service_healthy
       kafka:
         condition: service_started
-    deploy:
-      resources:
-        limits:
-          cpus: "0.5"
-          memory: 256M
-        reservations:
-          cpus: "0.05"
-          memory: 64M
 
   payment-service:
     build:
@@ -194,14 +150,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    deploy:
-      resources:
-        limits:
-          cpus: "0.5"
-          memory: 256M
-        reservations:
-          cpus: "0.05"
-          memory: 64M
 
   notification-service:
     build:
@@ -220,14 +168,6 @@ services:
         condition: service_healthy
       kafka:
         condition: service_started
-    deploy:
-      resources:
-        limits:
-          cpus: "0.25"
-          memory: 128M
-        reservations:
-          cpus: "0.05"
-          memory: 32M
 
   # ── Observability ──────────────────────────────────────────────────────────
 
