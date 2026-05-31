@@ -17,12 +17,22 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.6.0
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
 
   kafka:
     image: confluentinc/cp-kafka:7.6.0
@@ -38,6 +48,11 @@ services:
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
 
   kafka-init:
     image: confluentinc/cp-kafka:7.6.0
@@ -47,7 +62,7 @@ services:
     command: |
       "sleep 10 && kafka-topics --bootstrap-server kafka:29092 --create --if-not-exists --topic order-events --partitions 3 --replication-factor 1"
 
-  # Kong in DB-less mode — routes defined in infra/kong/kong.yml (no separate DB needed)
+  # Kong in DB-less mode — routes defined in infra/kong/kong.yml
   kong:
     image: kong:3.6
     environment:
@@ -66,6 +81,11 @@ services:
       interval: 10s
       timeout: 10s
       retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
 
   user-service:
     build:
@@ -84,6 +104,14 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+        reservations:
+          cpus: "0.05"
+          memory: 32M
 
   product-service:
     build:
@@ -102,6 +130,14 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+        reservations:
+          cpus: "0.05"
+          memory: 32M
 
   order-service:
     build:
@@ -117,11 +153,9 @@ services:
       DB_MAX_IDLE_CONNS: 5
       HTTP_PORT: 8083
       COMM_MODE: ${COMM_MODE:-http}
-      # HTTP upstream addresses
       USER_SERVICE_URL: http://user-service:8081
       PRODUCT_SERVICE_URL: http://product-service:8082
       PAYMENT_SERVICE_URL: http://payment-service:8084
-      # gRPC upstream addresses
       USER_GRPC_ADDR: user-service:9081
       PRODUCT_GRPC_ADDR: product-service:9082
       PAYMENT_GRPC_ADDR: payment-service:9084
@@ -131,6 +165,14 @@ services:
         condition: service_healthy
       kafka:
         condition: service_started
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+        reservations:
+          cpus: "0.05"
+          memory: 64M
 
   payment-service:
     build:
@@ -152,6 +194,14 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+        reservations:
+          cpus: "0.05"
+          memory: 64M
 
   notification-service:
     build:
@@ -170,6 +220,40 @@ services:
         condition: service_healthy
       kafka:
         condition: service_started
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+        reservations:
+          cpus: "0.05"
+          memory: 32M
+
+  # ── Observability ──────────────────────────────────────────────────────────
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    environment:
+      DATA_SOURCE_NAME: "postgresql://demo:demo@postgres:5432/commerce?sslmode=disable"
+    ports:
+      - "9187:9187"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    ports:
+      - "8090:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    command:
+      - "--docker_only=true"
+      - "--housekeeping_interval=5s"
+      - "--disable_metrics=accelerator,cpu_topology,disk,diskIO,hugetlb,memory_numa,network,perf_event,referenced_memory,resctrl,sched,tcp,udp"
 
   prometheus:
     image: prom/prometheus:v2.51.0

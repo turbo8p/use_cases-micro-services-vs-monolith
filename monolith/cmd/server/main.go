@@ -38,6 +38,7 @@ func main() {
 		os.Exit(1)
 	}
 	defer database.Close()
+	db.RegisterDBMetrics(database, "monolith") // exports monolith_db_* gauges
 
 	// ── Kafka (optional — monolith starts even if Kafka is unreachable) ────────
 	var producer *kafka.Producer
