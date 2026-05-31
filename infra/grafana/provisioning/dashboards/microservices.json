@@ -286,24 +286,24 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.50, sum(rate(order_http_request_duration_seconds_bucket[1m])) by (le, path))",
-          "legendFormat": "p50 {{{{path}}}}",
+          "expr": "histogram_quantile(0.50, sum(rate(order_http_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p50",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
           }
         },
         {
-          "expr": "histogram_quantile(0.95, sum(rate(order_http_request_duration_seconds_bucket[1m])) by (le, path))",
-          "legendFormat": "p95 {{{{path}}}}",
+          "expr": "histogram_quantile(0.95, sum(rate(order_http_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p95",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
           }
         },
         {
-          "expr": "histogram_quantile(0.99, sum(rate(order_http_request_duration_seconds_bucket[1m])) by (le, path))",
-          "legendFormat": "p99 {{{{path}}}}",
+          "expr": "histogram_quantile(0.99, sum(rate(order_http_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p99",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -345,24 +345,24 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.50, sum(rate(payment_http_request_duration_seconds_bucket[1m])) by (le, path))",
-          "legendFormat": "p50 {{{{path}}}}",
+          "expr": "histogram_quantile(0.50, sum(rate(payment_http_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p50",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
           }
         },
         {
-          "expr": "histogram_quantile(0.95, sum(rate(payment_http_request_duration_seconds_bucket[1m])) by (le, path))",
-          "legendFormat": "p95 {{{{path}}}}",
+          "expr": "histogram_quantile(0.95, sum(rate(payment_http_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p95",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
           }
         },
         {
-          "expr": "histogram_quantile(0.99, sum(rate(payment_http_request_duration_seconds_bucket[1m])) by (le, path))",
-          "legendFormat": "p99 {{{{path}}}}",
+          "expr": "histogram_quantile(0.99, sum(rate(payment_http_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p99",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -404,24 +404,24 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.50, sum(rate(user_http_request_duration_seconds_bucket[1m])) by (le, path))",
-          "legendFormat": "p50 {{{{path}}}}",
+          "expr": "histogram_quantile(0.50, sum(rate(user_http_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p50",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
           }
         },
         {
-          "expr": "histogram_quantile(0.95, sum(rate(user_http_request_duration_seconds_bucket[1m])) by (le, path))",
-          "legendFormat": "p95 {{{{path}}}}",
+          "expr": "histogram_quantile(0.95, sum(rate(user_http_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p95",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
           }
         },
         {
-          "expr": "histogram_quantile(0.99, sum(rate(user_http_request_duration_seconds_bucket[1m])) by (le, path))",
-          "legendFormat": "p99 {{{{path}}}}",
+          "expr": "histogram_quantile(0.99, sum(rate(user_http_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p99",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -463,24 +463,24 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.50, sum(rate(product_http_request_duration_seconds_bucket[1m])) by (le, path))",
-          "legendFormat": "p50 {{{{path}}}}",
+          "expr": "histogram_quantile(0.50, sum(rate(product_http_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p50",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
           }
         },
         {
-          "expr": "histogram_quantile(0.95, sum(rate(product_http_request_duration_seconds_bucket[1m])) by (le, path))",
-          "legendFormat": "p95 {{{{path}}}}",
+          "expr": "histogram_quantile(0.95, sum(rate(product_http_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p95",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
           }
         },
         {
-          "expr": "histogram_quantile(0.99, sum(rate(product_http_request_duration_seconds_bucket[1m])) by (le, path))",
-          "legendFormat": "p99 {{{{path}}}}",
+          "expr": "histogram_quantile(0.99, sum(rate(product_http_request_duration_seconds_bucket[1m])) by (le))",
+          "legendFormat": "p99",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
