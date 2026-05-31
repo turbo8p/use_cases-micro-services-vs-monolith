@@ -60,8 +60,9 @@ services:
       DB_USER: demo
       DB_PASSWORD: demo
       DB_NAME: commerce
-      DB_MAX_OPEN_CONNS: ${DB_MAX_OPEN_CONNS:-25}
-      DB_MAX_IDLE_CONNS: ${DB_MAX_IDLE_CONNS:-10}
+      # 40 = equivalent to 4 microservices × 10 each — fair comparison baseline
+      DB_MAX_OPEN_CONNS: ${DB_MAX_OPEN_CONNS:-40}
+      DB_MAX_IDLE_CONNS: ${DB_MAX_IDLE_CONNS:-15}
       KAFKA_BROKERS: kafka:29092
       HTTP_PORT: 8080
       PPROF_PORT: 6060
