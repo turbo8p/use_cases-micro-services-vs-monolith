@@ -28,6 +28,7 @@ func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	db := mustDB()
 	defer db.Close()
+	registerDBMetrics(db, "product")
 
 	go startGRPCServer(db, ":"+getenv("GRPC_PORT", "9082"))
 

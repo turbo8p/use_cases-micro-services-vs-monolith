@@ -41,6 +41,7 @@ func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	db := mustDB()
 	defer db.Close()
+	registerDBMetrics(db, "payment")
 
 	gMode = getenv("PAYMENT_MODE", "normal")
 	gDelayMS, _ = strconv.Atoi(getenv("PAYMENT_DELAY_MS", "0"))

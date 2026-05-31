@@ -28,6 +28,7 @@ func main() {
 
 	db := mustDB()
 	defer db.Close()
+	registerDBMetrics(db, "user")
 
 	// gRPC server on a separate port (used by order-service when COMM_MODE=grpc)
 	go startGRPCServer(db, ":"+getenv("GRPC_PORT", "9081"))
