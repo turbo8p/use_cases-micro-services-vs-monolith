@@ -14,6 +14,8 @@ import (
 
 	"github.com/google/uuid"
 	_ "github.com/lib/pq"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
@@ -170,11 +172,42 @@ func getenv(key, fallback string) string {
 	return fallback
 }
 
+
+var (
+	svcHTTPRequests = promauto.NewCounterVec(prometheus.CounterOpts{
+		Namespace: "payment",
+		Name:      "http_requests_total",
+		Help:      "Total HTTP requests.",
+	}, []string{"method", "path", "status"})
+
+	svcHTTPDuration = promauto.NewHistogramVec(prometheus.HistogramOpts{
+		Namespace: "payment",
+		Name:      "http_request_duration_seconds",
+		Help:      "HTTP request latency.",
+		Buckets:   []float64{.001, .005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5},
+	}, []string{"method", "path", "status"})
+)
+
 func loggingMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		next.ServeHTTP(w, r)
-		slog.Info("request", "method", r.Method, "path", r.URL.Path, "latency_ms", time.Since(start).Milliseconds())
+		rw := &statusWriter{ResponseWriter: w, status: 200}
+		next.ServeHTTP(rw, r)
+		dur := time.Since(start)
+		status := strconv.Itoa(rw.status)
+		slog.Info("request", "method", r.Method, "path", r.URL.Path, "status", rw.status, "latency_ms", dur.Milliseconds())
+		svcHTTPRequests.WithLabelValues(r.Method, r.URL.Path, status).Inc()
+		svcHTTPDuration.WithLabelValues(r.Method, r.URL.Path, status).Observe(dur.Seconds())
 	})
+}
+
+type statusWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (sw *statusWriter) WriteHeader(code int) {
+	sw.status = code
+	sw.ResponseWriter.WriteHeader(code)
 }
 
