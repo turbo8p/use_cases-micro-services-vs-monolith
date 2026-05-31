@@ -24,6 +24,33 @@ import (
 
 var db *sql.DB
 
+var (
+	svcHTTPRequests = promauto.NewCounterVec(prometheus.CounterOpts{
+		Namespace: "notification",
+		Name:      "http_requests_total",
+		Help:      "Total HTTP requests handled by notification-service.",
+	}, []string{"method", "path", "status"})
+
+	svcHTTPDuration = promauto.NewHistogramVec(prometheus.HistogramOpts{
+		Namespace: "notification",
+		Name:      "http_request_duration_seconds",
+		Help:      "HTTP request latency for notification-service.",
+		Buckets:   prometheus.DefBuckets,
+	}, []string{"method", "path", "status"})
+
+	kafkaEventsProcessed = promauto.NewCounter(prometheus.CounterOpts{
+		Namespace: "notification",
+		Name:      "kafka_events_processed_total",
+		Help:      "Total Kafka order-events consumed and inserted as notifications.",
+	})
+
+	kafkaEventsErrors = promauto.NewCounter(prometheus.CounterOpts{
+		Namespace: "notification",
+		Name:      "kafka_events_errors_total",
+		Help:      "Total Kafka events that failed to insert into the notifications table.",
+	})
+)
+
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	db = mustDB()
@@ -42,7 +69,7 @@ func main() {
 	mux.Handle("/metrics", promhttp.Handler())
 
 	port := getenv("HTTP_PORT", "8085")
-	srv := &http.Server{Addr: ":" + port, Handler: mux,
+	srv := &http.Server{Addr: ":" + port, Handler: loggingMiddleware(mux),
 		ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second}
 	slog.Info("notification-service starting", "port", port)
 
@@ -81,8 +108,10 @@ func (h *handler) ConsumeClaim(session sarama.ConsumerGroupSession, claim sarama
 		)
 		if err != nil {
 			slog.Error("notification insert failed", "error", err, "order_id", orderID)
+			kafkaEventsErrors.Inc()
 		} else {
 			slog.Info("notification processed", "event_type", eventType, "order_id", orderID)
+			kafkaEventsProcessed.Inc()
 		}
 		session.MarkMessage(msg, "")
 	}
@@ -147,6 +176,28 @@ func getenv(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(code int) {
+	r.status = code
+	r.ResponseWriter.WriteHeader(code)
+}
+
+func loggingMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(rec, r)
+		dur := time.Since(start)
+		status := strconv.Itoa(rec.status)
+		svcHTTPRequests.WithLabelValues(r.Method, r.URL.Path, status).Inc()
+		svcHTTPDuration.WithLabelValues(r.Method, r.URL.Path, status).Observe(dur.Seconds())
+	})
 }
 
 // registerDBMetrics starts a background goroutine that samples sql.DBStats

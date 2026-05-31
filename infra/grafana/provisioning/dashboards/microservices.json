@@ -1,30 +1,29 @@
 {
-  "__inputs": [],
-  "__requires": [
-    {
-      "type": "grafana",
-      "id": "grafana",
-      "name": "Grafana",
-      "version": "10.0.0"
-    },
-    {
-      "type": "datasource",
-      "id": "prometheus",
-      "name": "Prometheus",
-      "version": "1.0.0"
-    }
+  "uid": "microservices-overview",
+  "title": "Microservices \u2014 Overview",
+  "tags": [
+    "microservices"
   ],
-  "annotations": {
-    "list": []
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "refresh": "5s",
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {},
+        "hide": 0,
+        "includeAll": false,
+        "label": "Datasource"
+      }
+    ]
   },
-  "description": "Microservices \u2014 per-service throughput, latency, errors, Go runtime",
-  "editable": true,
-  "fiscalYearStartMonth": 0,
-  "graphTooltip": 1,
-  "id": null,
-  "links": [],
   "panels": [
     {
+      "type": "row",
+      "title": "HTTP Request Rate \u2014 Per Service",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -32,628 +31,1079 @@
         "x": 0,
         "y": 0
       },
-      "id": 100,
-      "title": "Order Service \u2014 Checkout",
-      "type": "row"
+      "id": 1,
+      "panels": []
     },
     {
+      "type": "timeseries",
+      "title": "Order \u2014 Request Rate (req/s)",
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 12,
+        "h": 8
+      },
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "reqps"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 0,
-        "y": 1
-      },
-      "id": 1,
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
       "targets": [
         {
+          "expr": "sum(rate(order_http_requests_total[1m])) by (path)",
+          "legendFormat": "{{{{path}}}}",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
-          "expr": "sum(rate(order_http_requests_total{path=\"/checkout\"}[1m])) by (status)",
-          "legendFormat": "status {{status}}",
-          "refId": "A"
+          }
         }
       ],
-      "title": "Checkout \u2014 Request Rate (req/s)",
-      "type": "timeseries"
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
     },
     {
+      "type": "timeseries",
+      "title": "Payment \u2014 Request Rate (req/s)",
+      "id": 3,
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 12,
+        "h": 8
+      },
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "s"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 8,
-        "y": 1
-      },
-      "id": 2,
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
       "targets": [
         {
+          "expr": "sum(rate(payment_http_requests_total[1m])) by (path)",
+          "legendFormat": "{{{{path}}}}",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "User \u2014 Request Rate (req/s)",
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(user_http_requests_total[1m])) by (path)",
+          "legendFormat": "{{{{path}}}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Product \u2014 Request Rate (req/s)",
+      "id": 5,
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(product_http_requests_total[1m])) by (path)",
+          "legendFormat": "{{{{path}}}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Notification \u2014 Kafka Events/s",
+      "id": 6,
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "rate(notification_kafka_events_processed_total[1m])",
+          "legendFormat": "events processed/s",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "rate(notification_kafka_events_errors_total[1m])",
+          "legendFormat": "errors/s",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "HTTP Latency \u2014 Per Service",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 25
+      },
+      "id": 7,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Order \u2014 Latency p50/p95/p99",
+      "id": 8,
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(order_http_request_duration_seconds_bucket[1m])) by (le, path))",
+          "legendFormat": "p50 {{{{path}}}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(order_http_request_duration_seconds_bucket[1m])) by (le, path))",
+          "legendFormat": "p95 {{{{path}}}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(order_http_request_duration_seconds_bucket[1m])) by (le, path))",
+          "legendFormat": "p99 {{{{path}}}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Payment \u2014 Latency p50/p95/p99",
+      "id": 9,
+      "gridPos": {
+        "x": 12,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(payment_http_request_duration_seconds_bucket[1m])) by (le, path))",
+          "legendFormat": "p50 {{{{path}}}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(payment_http_request_duration_seconds_bucket[1m])) by (le, path))",
+          "legendFormat": "p95 {{{{path}}}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(payment_http_request_duration_seconds_bucket[1m])) by (le, path))",
+          "legendFormat": "p99 {{{{path}}}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "User \u2014 Latency p50/p95/p99",
+      "id": 10,
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(user_http_request_duration_seconds_bucket[1m])) by (le, path))",
+          "legendFormat": "p50 {{{{path}}}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(user_http_request_duration_seconds_bucket[1m])) by (le, path))",
+          "legendFormat": "p95 {{{{path}}}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(user_http_request_duration_seconds_bucket[1m])) by (le, path))",
+          "legendFormat": "p99 {{{{path}}}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Product \u2014 Latency p50/p95/p99",
+      "id": 11,
+      "gridPos": {
+        "x": 12,
+        "y": 34,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(product_http_request_duration_seconds_bucket[1m])) by (le, path))",
+          "legendFormat": "p50 {{{{path}}}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(product_http_request_duration_seconds_bucket[1m])) by (le, path))",
+          "legendFormat": "p95 {{{{path}}}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(product_http_request_duration_seconds_bucket[1m])) by (le, path))",
+          "legendFormat": "p99 {{{{path}}}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Notification \u2014 DB Connections (no HTTP)",
+      "id": 12,
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "notification_db_open_connections",
+          "legendFormat": "open",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "notification_db_in_use_connections",
+          "legendFormat": "in-use",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "HTTP Error Rate \u2014 Per Service",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 50
+      },
+      "id": 13,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Order \u2014 Error Rate",
+      "id": 14,
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(order_http_requests_total{status=~\"5..\"}[1m])) / sum(rate(order_http_requests_total[1m]))",
+          "legendFormat": "5xx rate",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "sum(rate(order_http_requests_total{status=~\"4..\"}[1m])) / sum(rate(order_http_requests_total[1m]))",
+          "legendFormat": "4xx rate",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
           },
+          "decimals": 2
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Payment \u2014 Error Rate",
+      "id": 15,
+      "gridPos": {
+        "x": 12,
+        "y": 51,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(payment_http_requests_total{status=~\"5..\"}[1m])) / sum(rate(payment_http_requests_total[1m]))",
+          "legendFormat": "5xx rate",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "sum(rate(payment_http_requests_total{status=~\"4..\"}[1m])) / sum(rate(payment_http_requests_total[1m]))",
+          "legendFormat": "4xx rate",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          },
+          "decimals": 2
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "User \u2014 Error Rate",
+      "id": 16,
+      "gridPos": {
+        "x": 0,
+        "y": 59,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(user_http_requests_total{status=~\"5..\"}[1m])) / sum(rate(user_http_requests_total[1m]))",
+          "legendFormat": "5xx rate",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "sum(rate(user_http_requests_total{status=~\"4..\"}[1m])) / sum(rate(user_http_requests_total[1m]))",
+          "legendFormat": "4xx rate",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          },
+          "decimals": 2
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Product \u2014 Error Rate",
+      "id": 17,
+      "gridPos": {
+        "x": 12,
+        "y": 59,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(product_http_requests_total{status=~\"5..\"}[1m])) / sum(rate(product_http_requests_total[1m]))",
+          "legendFormat": "5xx rate",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "sum(rate(product_http_requests_total{status=~\"4..\"}[1m])) / sum(rate(product_http_requests_total[1m]))",
+          "legendFormat": "4xx rate",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          },
+          "decimals": 2
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Notification \u2014 Kafka Error Rate",
+      "id": 18,
+      "gridPos": {
+        "x": 0,
+        "y": 67,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "rate(notification_kafka_events_errors_total[1m]) / (rate(notification_kafka_events_processed_total[1m]) + rate(notification_kafka_events_errors_total[1m]))",
+          "legendFormat": "kafka error rate",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          },
+          "decimals": 2
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "Checkout Flow \u2014 Order Service Detail",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 75
+      },
+      "id": 19,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Checkout \u2014 Request Rate (req/s)",
+      "id": 20,
+      "gridPos": {
+        "x": 0,
+        "y": 76,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(order_http_requests_total{path=\"/checkout\"}[1m]))",
+          "legendFormat": "checkout req/s",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Checkout \u2014 Latency p50/p95/p99",
+      "id": 21,
+      "gridPos": {
+        "x": 8,
+        "y": 76,
+        "w": 8,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
           "expr": "histogram_quantile(0.50, sum(rate(order_http_request_duration_seconds_bucket{path=\"/checkout\"}[1m])) by (le))",
           "legendFormat": "p50",
-          "refId": "A"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "histogram_quantile(0.95, sum(rate(order_http_request_duration_seconds_bucket{path=\"/checkout\"}[1m])) by (le))",
           "legendFormat": "p95",
-          "refId": "B"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "histogram_quantile(0.99, sum(rate(order_http_request_duration_seconds_bucket{path=\"/checkout\"}[1m])) by (le))",
           "legendFormat": "p99",
-          "refId": "C"
-        }
-      ],
-      "title": "Checkout \u2014 Latency p50/p95/p99",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "percentunit",
-          "min": 0,
-          "max": 1
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 1
-      },
-      "id": 3,
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
-          "expr": "sum(rate(order_http_requests_total{path=\"/checkout\", status=~\"4..|5..\"}[1m])) / sum(rate(order_http_requests_total{path=\"/checkout\"}[1m]))",
-          "legendFormat": "error rate",
-          "refId": "A"
+          }
         }
       ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "timeseries",
       "title": "Checkout \u2014 Error Rate",
-      "type": "timeseries"
-    },
-    {
-      "collapsed": false,
+      "id": 22,
       "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 9
+        "x": 16,
+        "y": 76,
+        "w": 8,
+        "h": 8
       },
-      "id": 101,
-      "title": "Per-Service Request Rate",
-      "type": "row"
-    },
-    {
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "reqps"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 10
-      },
-      "id": 10,
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean"
-          ],
-          "displayMode": "table",
-          "placement": "right"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
       },
       "targets": [
         {
+          "expr": "sum(rate(order_http_requests_total{path=\"/checkout\",status=~\"[45]..\"}[1m])) / sum(rate(order_http_requests_total{path=\"/checkout\"}[1m]))",
+          "legendFormat": "error rate",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
-          "expr": "sum(rate(user_http_requests_total[1m])) by (path)",
-          "legendFormat": "user: {{path}}",
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum(rate(product_http_requests_total[1m])) by (path)",
-          "legendFormat": "product: {{path}}",
-          "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum(rate(payment_http_requests_total[1m])) by (path)",
-          "legendFormat": "payment: {{path}}",
-          "refId": "C"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum(rate(order_http_requests_total[1m])) by (path)",
-          "legendFormat": "order: {{path}}",
-          "refId": "D"
+          }
         }
       ],
-      "title": "All Services \u2014 Request Rate",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "s"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 10
-      },
-      "id": 11,
       "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "right"
-        },
         "tooltip": {
           "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "histogram_quantile(0.95, sum(rate(user_http_request_duration_seconds_bucket[1m])) by (le))",
-          "legendFormat": "user-service p95",
-          "refId": "A"
         },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "histogram_quantile(0.95, sum(rate(product_http_request_duration_seconds_bucket[1m])) by (le))",
-          "legendFormat": "product-service p95",
-          "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "histogram_quantile(0.95, sum(rate(payment_http_request_duration_seconds_bucket[1m])) by (le))",
-          "legendFormat": "payment-service p95",
-          "refId": "C"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "histogram_quantile(0.95, sum(rate(order_http_request_duration_seconds_bucket[1m])) by (le))",
-          "legendFormat": "order-service p95",
-          "refId": "D"
-        }
-      ],
-      "title": "All Services \u2014 p95 Latency",
-      "type": "timeseries"
-    },
-    {
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 18
-      },
-      "id": 102,
-      "title": "Payment Service \u2014 Experiment Controls",
-      "type": "row"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "s"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 19
-      },
-      "id": 20,
-      "options": {
         "legend": {
-          "calcs": [
-            "mean",
-            "max"
-          ],
-          "displayMode": "table",
+          "displayMode": "list",
           "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
         }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "Payment Service \u2014 Experiment Controls",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 84
+      },
+      "id": 23,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Payment \u2014 Latency p50/p95/p99",
+      "id": 24,
+      "gridPos": {
+        "x": 0,
+        "y": 85,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
       },
       "targets": [
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
           "expr": "histogram_quantile(0.50, sum(rate(payment_http_request_duration_seconds_bucket[1m])) by (le))",
           "legendFormat": "p50",
-          "refId": "A"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "histogram_quantile(0.95, sum(rate(payment_http_request_duration_seconds_bucket[1m])) by (le))",
           "legendFormat": "p95",
-          "refId": "B"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "histogram_quantile(0.99, sum(rate(payment_http_request_duration_seconds_bucket[1m])) by (le))",
           "legendFormat": "p99",
-          "refId": "C"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
         }
       ],
-      "title": "Payment \u2014 Latency p50/p95/p99 (watch during Experiments 2, 3)",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
       },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "percentunit",
-          "min": 0,
-          "max": 1
-        },
-        "overrides": []
-      },
+          "unit": "s",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Error Rate \u2014 Payment vs Checkout",
+      "id": 25,
       "gridPos": {
-        "h": 8,
-        "w": 12,
         "x": 12,
-        "y": 19
+        "y": 85,
+        "w": 12,
+        "h": 8
       },
-      "id": 21,
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum(rate(payment_http_requests_total{status=~\"4..|5..\"}[1m])) / sum(rate(payment_http_requests_total[1m]))",
-          "legendFormat": "payment error rate",
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum(rate(order_http_requests_total{path=\"/checkout\",status=~\"4..|5..\"}[1m])) / sum(rate(order_http_requests_total{path=\"/checkout\"}[1m]))",
-          "legendFormat": "checkout error rate",
-          "refId": "B"
-        }
-      ],
-      "title": "Error Rate \u2014 Payment vs Checkout (Experiment 5: Failure Isolation)",
-      "type": "timeseries"
-    },
-    {
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 27
-      },
-      "id": 103,
-      "title": "Go Runtime \u2014 Per Service",
-      "type": "row"
-    },
-    {
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 7,
-        "w": 8,
-        "x": 0,
-        "y": 28
-      },
-      "id": 30,
-      "options": {
-        "legend": {
-          "calcs": [
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
       "targets": [
         {
+          "expr": "sum(rate(payment_http_requests_total{status=~\"[45]..\"}[1m])) / sum(rate(payment_http_requests_total[1m]))",
+          "legendFormat": "payment errors",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
-          "expr": "go_goroutines{job=~\"user-service|product-service|payment-service|order-service|notification-service\"}",
-          "legendFormat": "{{job}}",
-          "refId": "A"
-        }
-      ],
-      "title": "Goroutines \u2014 All Services",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "bytes"
+          }
         },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 7,
-        "w": 8,
-        "x": 8,
-        "y": 28
-      },
-      "id": 31,
-      "options": {
-        "legend": {
-          "calcs": [
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "targets": [
         {
+          "expr": "sum(rate(order_http_requests_total{path=\"/checkout\",status=~\"[45]..\"}[1m])) / sum(rate(order_http_requests_total{path=\"/checkout\"}[1m]))",
+          "legendFormat": "checkout errors",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
-          "expr": "go_memstats_heap_inuse_bytes{job=~\"user-service|product-service|payment-service|order-service|notification-service\"}",
-          "legendFormat": "{{job}}",
-          "refId": "A"
+          }
         }
       ],
-      "title": "Heap In-Use \u2014 All Services",
-      "type": "timeseries"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
       },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "percentunit"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 7,
-        "w": 8,
-        "x": 16,
-        "y": 28
-      },
-      "id": 32,
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
+          "unit": "percentunit",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
         }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "rate(process_cpu_seconds_total{job=~\"user-service|product-service|payment-service|order-service|notification-service\"}[1m])",
-          "legendFormat": "{{job}}",
-          "refId": "A"
-        }
-      ],
-      "title": "Process CPU \u2014 All Services",
-      "type": "timeseries"
+      }
     },
     {
-      "id": 104,
       "type": "row",
       "title": "DB Connection Pool \u2014 Per Service",
       "collapsed": false,
@@ -661,16 +1111,18 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 35
-      }
+        "y": 93
+      },
+      "id": 26,
+      "panels": []
     },
     {
-      "id": 105,
       "type": "timeseries",
       "title": "order-service \u2014 Open / In-Use / Idle",
+      "id": 27,
       "gridPos": {
         "x": 0,
-        "y": 36,
+        "y": 94,
         "w": 12,
         "h": 8
       },
@@ -678,74 +1130,66 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
       "targets": [
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
           "expr": "order_db_open_connections",
           "legendFormat": "open",
-          "refId": "A"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "order_db_in_use_connections",
           "legendFormat": "in-use",
-          "refId": "B"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "order_db_idle_connections",
           "legendFormat": "idle",
-          "refId": "C"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "order_db_max_open_connections",
           "legendFormat": "limit",
-          "refId": "D"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
     },
     {
-      "id": 106,
       "type": "timeseries",
       "title": "payment-service \u2014 Open / In-Use / Idle",
+      "id": 28,
       "gridPos": {
         "x": 12,
-        "y": 36,
+        "y": 94,
         "w": 12,
         "h": 8
       },
@@ -753,74 +1197,66 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
       "targets": [
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
           "expr": "payment_db_open_connections",
           "legendFormat": "open",
-          "refId": "A"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "payment_db_in_use_connections",
           "legendFormat": "in-use",
-          "refId": "B"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "payment_db_idle_connections",
           "legendFormat": "idle",
-          "refId": "C"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "payment_db_max_open_connections",
           "legendFormat": "limit",
-          "refId": "D"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
     },
     {
-      "id": 107,
       "type": "timeseries",
       "title": "user-service \u2014 Open / In-Use / Idle",
+      "id": 29,
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 102,
         "w": 12,
         "h": 8
       },
@@ -828,74 +1264,66 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
       "targets": [
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
           "expr": "user_db_open_connections",
           "legendFormat": "open",
-          "refId": "A"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "user_db_in_use_connections",
           "legendFormat": "in-use",
-          "refId": "B"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "user_db_idle_connections",
           "legendFormat": "idle",
-          "refId": "C"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "user_db_max_open_connections",
           "legendFormat": "limit",
-          "refId": "D"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
     },
     {
-      "id": 108,
       "type": "timeseries",
       "title": "product-service \u2014 Open / In-Use / Idle",
+      "id": 30,
       "gridPos": {
         "x": 12,
-        "y": 44,
+        "y": 102,
         "w": 12,
         "h": 8
       },
@@ -903,74 +1331,66 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
       "targets": [
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
           "expr": "product_db_open_connections",
           "legendFormat": "open",
-          "refId": "A"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "product_db_in_use_connections",
           "legendFormat": "in-use",
-          "refId": "B"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "product_db_idle_connections",
           "legendFormat": "idle",
-          "refId": "C"
-        },
-        {
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
+          }
+        },
+        {
           "expr": "product_db_max_open_connections",
           "legendFormat": "limit",
-          "refId": "D"
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
     },
     {
-      "id": 109,
       "type": "timeseries",
       "title": "notification-service \u2014 Open / In-Use / Idle",
+      "id": 31,
       "gridPos": {
         "x": 0,
-        "y": 52,
+        "y": 110,
         "w": 12,
         "h": 8
       },
@@ -978,95 +1398,296 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "unit": "short"
+      "targets": [
+        {
+          "expr": "notification_db_open_connections",
+          "legendFormat": "open",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
         },
-        "overrides": []
-      },
+        {
+          "expr": "notification_db_in_use_connections",
+          "legendFormat": "in-use",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "notification_db_idle_connections",
+          "legendFormat": "idle",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "notification_db_max_open_connections",
+          "legendFormat": "limit",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
       "options": {
-        "legend": {
-          "calcs": [
-            "mean",
-            "max"
-          ],
-          "displayMode": "table",
-          "placement": "bottom"
-        },
         "tooltip": {
           "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
         }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "Go Runtime \u2014 Per Service",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 118
+      },
+      "id": 32,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Goroutines \u2014 All Services",
+      "id": 33,
+      "gridPos": {
+        "x": 0,
+        "y": 119,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
       },
       "targets": [
         {
+          "expr": "go_goroutines{job=\"order-service\"}",
+          "legendFormat": "order-service",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
-          "expr": "notification_db_open_connections",
-          "legendFormat": "open",
-          "refId": "A"
+          }
         },
         {
+          "expr": "go_goroutines{job=\"payment-service\"}",
+          "legendFormat": "payment-service",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
-          "expr": "notification_db_in_use_connections",
-          "legendFormat": "in-use",
-          "refId": "B"
+          }
         },
         {
+          "expr": "go_goroutines{job=\"user-service\"}",
+          "legendFormat": "user-service",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
-          "expr": "notification_db_idle_connections",
-          "legendFormat": "idle",
-          "refId": "C"
+          }
         },
         {
+          "expr": "go_goroutines{job=\"product-service\"}",
+          "legendFormat": "product-service",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
-          },
-          "expr": "notification_db_max_open_connections",
-          "legendFormat": "limit",
-          "refId": "D"
+          }
+        },
+        {
+          "expr": "go_goroutines{job=\"notification-service\"}",
+          "legendFormat": "notification-service",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
         }
-      ]
-    }
-  ],
-  "refresh": "5s",
-  "schemaVersion": 38,
-  "tags": [
-    "microservices",
-    "go"
-  ],
-  "templating": {
-    "list": [
-      {
-        "current": {},
-        "hide": 0,
-        "includeAll": false,
-        "name": "datasource",
-        "options": [],
-        "query": "prometheus",
-        "refresh": 1,
-        "type": "datasource"
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
       }
-    ]
-  },
-  "time": {
-    "from": "now-15m",
-    "to": "now"
-  },
-  "timepicker": {},
-  "timezone": "browser",
-  "title": "Microservices \u2014 Overview",
-  "uid": "microservices-overview",
-  "version": 1
+    },
+    {
+      "type": "timeseries",
+      "title": "Heap In-Use \u2014 All Services",
+      "id": 34,
+      "gridPos": {
+        "x": 8,
+        "y": 119,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "go_memstats_heap_inuse_bytes{job=\"order-service\"}",
+          "legendFormat": "order-service",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "go_memstats_heap_inuse_bytes{job=\"payment-service\"}",
+          "legendFormat": "payment-service",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "go_memstats_heap_inuse_bytes{job=\"user-service\"}",
+          "legendFormat": "user-service",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "go_memstats_heap_inuse_bytes{job=\"product-service\"}",
+          "legendFormat": "product-service",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "go_memstats_heap_inuse_bytes{job=\"notification-service\"}",
+          "legendFormat": "notification-service",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Process CPU \u2014 All Services",
+      "id": 35,
+      "gridPos": {
+        "x": 16,
+        "y": 119,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "targets": [
+        {
+          "expr": "rate(process_cpu_seconds_total{job=\"order-service\"}[1m])",
+          "legendFormat": "order-service",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "rate(process_cpu_seconds_total{job=\"payment-service\"}[1m])",
+          "legendFormat": "payment-service",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "rate(process_cpu_seconds_total{job=\"user-service\"}[1m])",
+          "legendFormat": "user-service",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "rate(process_cpu_seconds_total{job=\"product-service\"}[1m])",
+          "legendFormat": "product-service",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        },
+        {
+          "expr": "rate(process_cpu_seconds_total{job=\"notification-service\"}[1m])",
+          "legendFormat": "notification-service",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          }
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10
+          }
+        }
+      }
+    }
+  ]
 }
