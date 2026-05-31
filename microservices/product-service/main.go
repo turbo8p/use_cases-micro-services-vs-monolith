@@ -9,12 +9,38 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	_ "github.com/lib/pq"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+)
+
+// Cache note: mirrors the monolith's in-process product cache (TTL=5s).
+// Both sides get the same caching advantage so experiment 2 (CPU hotspot)
+// measures isolation cleanly without cache skewing the results.
+//
+// Note: in a real microservices deployment with multiple replicas, each pod
+// would have its own independent cache (no shared memory) — a shared cache
+// would require Redis or Memcached. For this single-replica demo, in-process
+// is equivalent.
+
+const cacheTTL = 5 * time.Second
+
+type cachedProduct struct {
+	p       *Product
+	expires time.Time
+}
+
+var (
+	cacheMu   sync.RWMutex
+	cacheByID = make(map[string]cachedProduct)
+	listCache struct {
+		items   []*Product
+		expires time.Time
+	}
 )
 
 type Product struct {
@@ -35,6 +61,16 @@ func main() {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/products", func(w http.ResponseWriter, r *http.Request) {
+		cacheMu.RLock()
+		if listCache.items != nil && time.Now().Before(listCache.expires) {
+			products := listCache.items
+			cacheMu.RUnlock()
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(products)
+			return
+		}
+		cacheMu.RUnlock()
+
 		rows, err := db.Query(`SELECT id, name, price, stock FROM products ORDER BY name LIMIT 50`)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -47,6 +83,12 @@ func main() {
 			rows.Scan(&p.ID, &p.Name, &p.Price, &p.Stock)
 			products = append(products, p)
 		}
+
+		cacheMu.Lock()
+		listCache.items = products
+		listCache.expires = time.Now().Add(cacheTTL)
+		cacheMu.Unlock()
+
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(products)
 	})
@@ -57,6 +99,17 @@ func main() {
 			http.Error(w, "missing product id", http.StatusBadRequest)
 			return
 		}
+
+		cacheMu.RLock()
+		if entry, ok := cacheByID[id]; ok && time.Now().Before(entry.expires) {
+			p := entry.p
+			cacheMu.RUnlock()
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(p)
+			return
+		}
+		cacheMu.RUnlock()
+
 		p := &Product{}
 		err := db.QueryRow(`SELECT id, name, price, stock FROM products WHERE id=$1`, id).
 			Scan(&p.ID, &p.Name, &p.Price, &p.Stock)
@@ -68,6 +121,11 @@ func main() {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+
+		cacheMu.Lock()
+		cacheByID[id] = cachedProduct{p: p, expires: time.Now().Add(cacheTTL)}
+		cacheMu.Unlock()
+
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(p)
 	})
