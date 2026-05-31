@@ -1,4 +1,5 @@
-.PHONY: help monolith-up microservices-up microservices-grpc-up down migrate seed \
+.PHONY: help network observability-up observability-down observability-reset down-all \
+        monolith-up microservices-up microservices-grpc-up down migrate seed \
         test-invocation-monolith test-invocation-ms-http test-invocation-ms-grpc \
         test-baseline-monolith test-baseline-microservices \
         test-payment-cpu-monolith test-payment-cpu-microservices \
@@ -11,16 +12,21 @@
 
 MONO_COMPOSE   = docker compose -f docker-compose.monolith.yml
 MS_COMPOSE     = docker compose -f docker-compose.microservices.yml
+OBS_COMPOSE    = docker compose -f docker-compose.observability.yml
 K6             = k6 run
 
 help:
 	@echo ""
 	@echo "Monolith vs Microservices — Available Commands"
 	@echo "----------------------------------------------"
+	@echo "  make network              Create shared Docker network (run once)"
+	@echo "  make observability-up     Start Prometheus + Grafana (keep running)"
+	@echo "  make observability-down   Stop observability stack"
+	@echo ""
 	@echo "  make monolith-up              Start monolith stack"
 	@echo "  make microservices-up         Start microservices stack (HTTP mode)"
 	@echo "  make microservices-grpc-up    Start microservices stack (gRPC mode)"
-	@echo "  make down                Stop all stacks"
+	@echo "  make down                Stop app stacks (observability keeps running)"
 	@echo "  make migrate             Run DB migrations"
 	@echo "  make seed                Seed test data"
 	@echo ""
@@ -44,31 +50,57 @@ help:
 	@echo "  make scorecard"
 	@echo ""
 
+# ─── Network & Observability ─────────────────────────────────────────────────
+
+network:
+	docker network create demo-net 2>/dev/null || true
+	@echo "Network 'demo-net' ready"
+
+observability-up: network
+	$(OBS_COMPOSE) up -d
+	@echo "Observability stack running (persists across app stack restarts)"
+	@echo "  Prometheus : http://localhost:9090"
+	@echo "  Grafana    : http://localhost:3000  (admin/admin)"
+
+observability-down:
+	$(OBS_COMPOSE) down
+
+observability-reset:
+	$(OBS_COMPOSE) down
+	docker volume rm -f monolith_vs_microservices_prometheus_data monolith_vs_microservices_grafana_data
+	$(OBS_COMPOSE) up -d
+	@echo "Prometheus and Grafana data cleared and restarted."
+
 # ─── Stack management ────────────────────────────────────────────────────────
 
-monolith-up:
+monolith-up: network
 	$(MONO_COMPOSE) up --build -d
 	@echo "Monolith running at http://localhost:8080"
 	@echo "pprof at http://localhost:6060/debug/pprof"
-	@echo "Prometheus at http://localhost:9090"
-	@echo "Grafana at http://localhost:3000 (admin/admin)"
 
-microservices-up:
+microservices-up: network
 	$(MS_COMPOSE) up --build -d
 	@echo "Microservices (HTTP mode) running"
 	@echo "Kong API Gateway at http://localhost:8000"
 
-microservices-grpc-up:
+microservices-grpc-up: network
 	COMM_MODE=grpc $(MS_COMPOSE) up --build -d
 	@echo "Microservices (gRPC mode) running — order-service calls user/product/payment via gRPC"
 	@echo "Kong API Gateway at http://localhost:8000"
 	@echo "Kong Admin at http://localhost:8001"
-	@echo "Prometheus at http://localhost:9090"
-	@echo "Grafana at http://localhost:3000 (admin/admin)"
 
 down:
 	-$(MONO_COMPOSE) down -v
 	-$(MS_COMPOSE) down -v
+	@echo "App stacks stopped. Observability still running — use 'make observability-down' to stop it."
+
+down-all:
+	-$(MONO_COMPOSE) down -v
+	-$(MS_COMPOSE) down -v
+	-$(OBS_COMPOSE) down
+	-docker volume rm -f monolith_vs_microservices_prometheus_data monolith_vs_microservices_grafana_data
+	-docker network rm demo-net
+	@echo "All stacks, volumes, and network removed."
 
 migrate:
 	@echo "Migrations run automatically via docker-entrypoint-initdb.d"

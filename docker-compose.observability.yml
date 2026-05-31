@@ -1,0 +1,65 @@
+version: "3.9"
+
+# ── Observability stack ────────────────────────────────────────────────────
+# Run this stack independently so dashboards and historical data survive
+# across app stack restarts.
+#
+# Start once:  make observability-up
+# Stop:        make observability-down
+#
+# Both monolith and microservices stacks join the shared "demo-net" network,
+# allowing Prometheus to scrape whichever app stack is currently running.
+
+networks:
+  demo-net:
+    external: true
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus-all.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=30d"
+    networks:
+      - demo-net
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.4.0
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    networks:
+      - demo-net
+    restart: unless-stopped
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    ports:
+      - "8081:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    command:
+      - "--docker_only=true"
+      - "--housekeeping_interval=5s"
+      - "--disable_metrics=accelerator,cpu_topology,disk,diskIO,hugetlb,memory_numa,network,perf_event,referenced_memory,resctrl,sched,tcp,udp"
+    networks:
+      - demo-net
+    restart: unless-stopped
+
+volumes:
+  prometheus_data:
+  grafana_data:

@@ -1,0 +1,48 @@
+global:
+  scrape_interval: 5s
+
+# Combined scrape config — targets that are not running will simply show
+# as "down" in Prometheus and produce no data; everything else keeps working.
+
+scrape_configs:
+  # ── Monolith ──────────────────────────────────────────────────────────────
+  - job_name: monolith
+    static_configs:
+      - targets: ['monolith:8080']
+    metrics_path: /metrics
+
+  # ── Microservices ─────────────────────────────────────────────────────────
+  - job_name: user-service
+    static_configs:
+      - targets: ['user-service:8081']
+    metrics_path: /metrics
+
+  - job_name: product-service
+    static_configs:
+      - targets: ['product-service:8082']
+    metrics_path: /metrics
+
+  - job_name: order-service
+    static_configs:
+      - targets: ['order-service:8083']
+    metrics_path: /metrics
+
+  - job_name: payment-service
+    static_configs:
+      - targets: ['payment-service:8084']
+    metrics_path: /metrics
+
+  - job_name: notification-service
+    static_configs:
+      - targets: ['notification-service:8085']
+    metrics_path: /metrics
+
+  # ── Infrastructure (shared) ───────────────────────────────────────────────
+  - job_name: postgres-exporter
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: ['cadvisor:8080']
+    metrics_path: /metrics
