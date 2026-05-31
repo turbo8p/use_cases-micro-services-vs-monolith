@@ -1,0 +1,35 @@
+_format_version: "3.0"
+_transform: true
+
+services:
+  - name: user-service
+    url: http://user-service:8081
+    routes:
+      - name: users-route
+        paths:
+          - /users
+        strip_path: false
+
+  - name: product-service
+    url: http://product-service:8082
+    routes:
+      - name: products-route
+        paths:
+          - /products
+        strip_path: false
+
+  - name: order-service
+    url: http://order-service:8083
+    routes:
+      - name: checkout-route
+        paths:
+          - /checkout
+        strip_path: false
+
+  - name: notification-service
+    url: http://notification-service:8085
+    routes:
+      - name: notifications-route
+        paths:
+          - /notifications
+        strip_path: false
